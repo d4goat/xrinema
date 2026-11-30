@@ -1,10 +1,9 @@
 import Autoplay from "embla-carousel-autoplay";
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, type CarouselApi } from "./ui/carousel";
 import * as react from "react"
-import { Link } from "react-router";
-import { IMAGE_URL } from "~/api/tmdb";
-import { Skeleton } from "./ui/skeleton";
 import { motion } from 'framer-motion'
+import { TransitionLink } from "./motion/TransitionLink";
+import { PosterSkeleton, SkeletonGroup, TmdbImage } from "./loading";
 
 type CarouselCardProps = {
     autoplay?: boolean;
@@ -16,9 +15,8 @@ type CarouselCardProps = {
     isLoadingMore?: boolean
 }
 
-const LazyCarouseItem = ({ item, index }: { item: any, index: number }) => {
+const LazyCarouseItem = ({ item }: { item: any; index: number }) => {
     const [isVisible, setIsVisible] = react.useState(false)
-    const [hasError, setHasError] = react.useState(false)
     const imgRef = react.useRef<HTMLDivElement>(null)
 
     react.useEffect(() => {
@@ -42,20 +40,27 @@ const LazyCarouseItem = ({ item, index }: { item: any, index: number }) => {
     }, [])
 
     return (
-        <motion.div ref={imgRef} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 1 }} className="space-y-3">
-            <div className="relative w-56 h-80">
-                {!isVisible ? (
-                    <Skeleton className="w-56 h-80"></Skeleton>
-                ) : hasError ? (
-                    <div className="w-56 h-80 bg-gray-300 rounded-lg flex items-center justify-center">
-                        <span className="text-gray-500 text-sm">No Image</span>
-                    </div>
-                ) : (
-                    <img loading="lazy" onError={() => setHasError(true)} className="w-56 h-80 rounded-lg hover:scale-105 transition-transform duration-300" src={`${IMAGE_URL}/original${item.poster_path}` || ""} alt={item.title} />
-                )}
-            </div>
-            <h2 className="text-lg font-semibold leading-relaxed">{item.title}</h2>
-        </motion.div>
+        <div ref={imgRef}>
+            {!isVisible ? (
+                <PosterSkeleton showMeta={false} posterClassName="h-80 aspect-auto" />
+            ) : (
+                <motion.div
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-3"
+                >
+                    <TmdbImage
+                        path={item.poster_path}
+                        size="card"
+                        alt={item.title || "Movie poster"}
+                        className="w-56 h-80 rounded-lg border-0"
+                        imgClassName="hover:scale-105 transition-transform duration-300"
+                    />
+                    <h2 className="text-lg font-semibold leading-relaxed">{item.title}</h2>
+                </motion.div>
+            )}
+        </div>
     )
 }
 
@@ -132,21 +137,20 @@ const CarouselCard: react.FC<CarouselCardProps> = ({ autoplay = false, item, see
             <CarouselContent className={`mx-6 ${seeMore ? 'flex items-center' : ''}`}>
                 {item.map((item, index) => (
                     <CarouselItem className="max-w-58 py-3" key={`${item.id}-${index}`}>
-                        <Link to={`movie/${item.id}/${encodeURIComponent(item.title)}`}>
+                        <TransitionLink
+                            to={`/movie/${item.id}/${encodeURIComponent(item.title)}`}
+                            transitionLabel={item.title}
+                        >
                             <LazyCarouseItem index={index} item={item} />
-                        </Link>
+                        </TransitionLink>
                     </CarouselItem>
                 ))}
 
-                {/* Loading indicator */}
                 {isLoadingMore && (
                     <CarouselItem className="max-w-58 py-3">
-                        <div className="space-y-3">
-                            <div className="w-56 h-80 bg-gray-200 animate-pulse rounded-lg flex items-center justify-center">
-                                <span className="text-gray-500">Loading...</span>
-                            </div>
-                            <div className="h-6 bg-gray-200 animate-pulse rounded"></div>
-                        </div>
+                        <SkeletonGroup label="Fetching additional titles">
+                            <PosterSkeleton showMeta={false} posterClassName="h-80 aspect-auto" />
+                        </SkeletonGroup>
                     </CarouselItem>
                 )}
             </CarouselContent>

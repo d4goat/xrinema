@@ -20,10 +20,14 @@ interface Person {
 interface PersonCombined extends Movie {
     media_type?: 'movie' | 'tv';
     order: number;
+    department?: string;
     departement?: string;
-    job?: string
-    name: string
-} 
+    job?: string;
+    character?: string;
+    first_air_date?: string;
+    episode_count?: number;
+    name: string;
+}
 
 interface CombinedCredits {
     cast: PersonCombined[];

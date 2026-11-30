@@ -1,16 +1,28 @@
 import express from 'express';
 
+function getAllowedOrigins(): string[] {
+  const raw = process.env.ALLOWED_ORIGINS || '';
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function isAllowedOrigin(value: string | undefined, allowedList: string[]): boolean {
+  if (!value) return false;
+  if (value.includes('localhost') || value.includes('127.0.0.1')) return true;
+  return allowedList.some((allowed) => value.startsWith(allowed));
+}
+
 export const verifyApiKey = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  // In a production environment, you could implement more sophisticated 
-  // authentication here, but for now we'll just allow requests from our frontend
   const origin = req.get('Origin');
   const referer = req.get('Referer');
-  
-  // Allow requests from our frontend
+  const allowedList = getAllowedOrigins();
+
   if (
-    origin?.includes('localhost') || 
-    referer?.includes('localhost') ||
-    req.headers.authorization // Allow requests with authorization header for extra security
+    isAllowedOrigin(origin, allowedList) ||
+    isAllowedOrigin(referer, allowedList) ||
+    Boolean(req.headers.authorization)
   ) {
     next();
   } else {

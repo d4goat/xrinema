@@ -5,6 +5,20 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
+  optimizeDeps: {
+    include: [
+      "gsap",
+      "gsap/ScrollTrigger",
+      "gsap/SplitText",
+      "@gsap/react",
+      "lenis",
+      "vaul",
+      "embla-carousel-react",
+      "embla-carousel-autoplay",
+      "moment",
+      "lodash",
+    ],
+  },
   server: {
     proxy: {
       '/api/tmdb': {

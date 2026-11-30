@@ -6,4 +6,4 @@ import path from 'path';
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
 // Then import and start the actual server
-import('./server/index.ts');
+import('./server/index');

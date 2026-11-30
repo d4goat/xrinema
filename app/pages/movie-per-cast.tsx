@@ -1,163 +1,129 @@
-import * as react from 'react'
-import { IMAGE_URL, usePersonCombinedCredits, usePersonDetail } from '~/api/tmdb'
-import type { Route } from './+types/movie-per-cast'
-import { useParams, useLoaderData, Link } from 'react-router'
-import _ from 'lodash'
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import type { PersonCombined } from '~/types/person'
-import { Skeleton } from '~/components/ui/skeleton'
-import { Separator } from '~/components/ui/separator'
+import * as React from "react";
+import { ArrowLeft } from "lucide-react";
+import { useLoaderData, useParams } from "react-router";
+import { usePersonCombinedCredits } from "~/api/tmdb";
+import {
+  FilmographyTimeline,
+  normalizeCombinedCredits,
+} from "~/components/editorial/FilmographyTimeline";
+import {
+  EmptyState,
+  ErrorState,
+  FilmographyLedgerSkeleton,
+  SkeletonGroup,
+} from "~/components/loading";
+import { useMotion } from "~/components/motion/MotionProvider";
+import { TransitionLink } from "~/components/motion/TransitionLink";
+import type { Route } from "./+types/movie-per-cast";
 
 export function loader({ params, request }: Route.LoaderArgs) {
-    const url = new URL(request.url)
-    const person_name = url.searchParams.get('name')
-    return {
-        person_id: params.person_id,
-        person_name
-    }
+  const url = new URL(request.url);
+  const person_name = url.searchParams.get("name");
+  return {
+    person_id: params.person_id,
+    person_name,
+  };
 }
 
 export function meta({ data }: Route.MetaArgs) {
-    return [
-        { title: data.person_name },
-        { name: "Movie-Per-Cast", content: "Movie Per Cast Page" },
-    ]
+  return [
+    { title: data?.person_name ? `${data.person_name} | Filmography` : "Filmography" },
+    { name: "Movie-Per-Cast", content: "Complete chronological filmography ledger" },
+  ];
 }
 
-const LazyMovie = ({ item, media_type }: { item: PersonCombined, media_type: string }) => {
-    const [isVisible, setIsVisible] = react.useState(false)
-    const imgRef = react.useRef<HTMLDivElement>(null)
+export default function MoviePerCast() {
+  const { person_id } = useParams();
+  const { person_name } = useLoaderData<typeof loader>();
+  const { refreshScrollTrigger } = useMotion();
 
-    react.useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        setIsVisible(true)
-                        observer.disconnect()
-                    }
-                })
-            },
-            {
-                rootMargin: '100px',
-                threshold: 0.01
-            }
-        )
+  const {
+    data: credits,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = usePersonCombinedCredits({ id: person_id ?? "" });
 
-        if (imgRef.current) {
-            observer.observe(imgRef.current)
-        }
-
-        return () => observer.disconnect()
-    }, [])
-
-    return (
-        <div key={`${media_type}-${item.id}`} ref={imgRef} className='min-h-72'>
-            {isVisible ? (
-                <Link to={`/movie/${item.id}/${item.media_type == 'movie' ? item.title : item.name}`} className='space-y-3'>
-                    <img
-                        className='w-56 h-76 object-cover rounded-lg'
-                        src={`${IMAGE_URL}/original${item.poster_path}`}
-                        alt={item.title || item.name || 'Movie poster'}
-                        loading="lazy"
-                    />
-                    <h2 className='text-lg font-medium'>{item.media_type == 'movie' ? item.title : item.name}</h2>
-                </Link>
-
-            ) : (
-                <Skeleton className='w-56 h-72'></Skeleton>
-            )}
-        </div>
-    )
-}
-
-const MediaTypeSection = ({ media_type, movies }: { media_type: string, movies: PersonCombined[] }) => {
-    const [displayCount, setDisplayCount] = react.useState(10)
-    const loadMoreRef = react.useRef<HTMLDivElement>(null)
-
-    const displayedMovies = react.useMemo(() => {
-        return movies.slice(0, displayCount)
-    }, [movies, displayCount])
-
-    react.useEffect(() => {
-        if (displayCount >= movies.length) return;
-
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries[0].isIntersecting) {
-                    setDisplayCount(prev => Math.min(prev + 10, movies.length))
-                }
-            },
-            {
-                rootMargin: '200px'
-            }
-        )
-
-        if (loadMoreRef.current) {
-            observer.observe(loadMoreRef.current)
-        }
-
-        return () => observer.disconnect()
-    }, [displayCount, movies.length])
-
-    return (
-        <div className="mb-8">
-            <h2 className="text-lg font-semibold capitalize mb-4">
-                {media_type} ({movies.length})
-            </h2>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
-                {displayedMovies.map((item: PersonCombined) => (
-                    <LazyMovie
-                        key={`${media_type}-${item.id}`}
-                        item={item}
-                        media_type={media_type}
-                    />
-                ))}
-            </div>
-
-            {displayCount < movies.length && (
-                <div ref={loadMoreRef} className="h-10 flex items-center justify-center mt-4">
-                    <div className="text-sm text-gray-500">Loading more...</div>
-                </div>
-            )}
-        </div>
-    )
-}
-
-const MoviePerCast = () => {
-    const { person_id } = useParams()
-    const { person_name } = useLoaderData()
-
-    if (person_id) {
-        const { data: credits } = usePersonCombinedCredits({ id: person_id })
-
-        const groupedCredits = react.useMemo(() => {
-            if (!credits?.cast) return {};
-
-            return _.groupBy(credits.cast, 'media_type')
-        }, [credits])
-
-        return (
-            <main className='container mx-auto pt-20 min-h-dvh'>
-                <Card>
-                    <CardHeader>
-                        <CardTitle className='text-2xl'>
-                            {person_name} Movie
-                            <Separator className='mt-3' />
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {Object.entries(groupedCredits).map(([media_type, movie]) => (
-                            <MediaTypeSection key={media_type} media_type={media_type} movies={movie as PersonCombined[]} />
-                        ))}
-                    </CardContent>
-                </Card>
-            </main>
-        )
+  React.useEffect(() => {
+    if (!isLoading && credits) {
+      refreshScrollTrigger();
     }
+  }, [isLoading, credits, refreshScrollTrigger]);
 
-    return <div className='container mx-auto pt-20 capitalize'>No person id found</div>
+  const totalCount = React.useMemo(
+    () => normalizeCombinedCredits(credits).length,
+    [credits]
+  );
+
+  if (!person_id) {
+    return (
+      <main className="editorial-container pt-28 pb-16 min-h-dvh">
+        <EmptyState
+          title="Person ID missing"
+          message="Select a cast or crew member to browse complete filmography."
+        />
+      </main>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <main className="min-h-dvh">
+        <SkeletonGroup label="Fetching full filmography ledger">
+          <FilmographyLedgerSkeleton />
+        </SkeletonGroup>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="editorial-container pt-28 pb-16 min-h-dvh">
+        <ErrorState
+          title="Filmography unavailable"
+          message="We could not retrieve credits for this profile."
+          onRetry={refetch}
+          retrying={isFetching}
+        />
+      </main>
+    );
+  }
+
+  return (
+    <main className="editorial-container pt-28 pb-24 min-h-dvh space-y-12 xrinema-fade-in">
+      <header className="border-b border-border pb-8 space-y-6">
+        <TransitionLink
+          to={`/person/${person_id}${
+            person_name ? `?name=${encodeURIComponent(person_name)}` : ""
+          }`}
+          transitionLabel={person_name || "Person Dossier"}
+          className="inline-flex min-h-11 items-center gap-2 font-mono-meta text-xs text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          <span>Back to dossier</span>
+        </TransitionLink>
+
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-2">
+            <p className="font-mono-meta text-[11px] text-muted-foreground">
+              Complete Archival Index
+            </p>
+            <h1 className="font-display text-[clamp(2.75rem,7vw,6.5rem)] leading-[0.86]">
+              {person_name || "Filmography"}
+            </h1>
+          </div>
+
+          <div className="font-mono-meta text-xs">
+            <span className="font-display text-3xl text-[var(--c-accent-text)] mr-1.5">
+              {totalCount}
+            </span>
+            Indexed Appearances
+          </div>
+        </div>
+      </header>
+
+      <FilmographyTimeline credits={credits} title="Chronological Ledger" />
+    </main>
+  );
 }
-
-export default react.memo(MoviePerCast)
