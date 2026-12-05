@@ -46,3 +46,17 @@ export const loadingConfig: LoadingConfig = {
   imageBaseUrl: "https://image.tmdb.org/t/p",
   imageSizes: TMDB_IMAGE_SIZES,
 };
+
+export function resolveTmdbImageUrl(
+  path: string | null | undefined,
+  size: TmdbImageSizeKey | string = "card"
+): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const isLocalAsset =
+    path === "/hero.png" || path === "/blank.png" || path === "/movie.jpg";
+  if (isLocalAsset) return path;
+  const resolvedSize = loadingConfig.imageSizes[size as TmdbImageSizeKey] ?? size;
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return `${loadingConfig.imageBaseUrl}/${resolvedSize}${normalized}`;
+}

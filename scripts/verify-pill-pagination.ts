@@ -245,7 +245,14 @@ async function main() {
     });
     await mPage.waitForSelector('[data-testid="editorial-pagination"]', { timeout: 15000 });
     await mPage.evaluate(() => window.scrollTo(0, 200));
-    await mPage.waitForTimeout(450);
+    await mPage.waitForFunction(
+      () => {
+        const pill = document.querySelector<HTMLElement>('[data-testid="floating-navbar-pill"]');
+        return pill ? getComputedStyle(pill).opacity === "1" : false;
+      },
+      undefined,
+      { timeout: 3000 }
+    );
 
     const mobilePillAndOverflow = await mPage.evaluate(() => {
       const pill = document.querySelector<HTMLElement>('[data-testid="floating-navbar-pill"]');

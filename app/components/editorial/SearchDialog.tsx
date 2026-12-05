@@ -42,9 +42,13 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
   const { data, isFetching } = useMultiSearch(debouncedQuery, 1);
   const previewItems = (data?.results ?? []).slice(0, 7);
 
-  const navigateAndClose = (href: string, label: string) => {
+  const navigateAndClose = (
+    href: string,
+    label: string,
+    backdropPath?: string | null
+  ) => {
     onOpenChange(false);
-    transitionTo(href, label);
+    transitionTo(href, label, backdropPath);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -123,7 +127,13 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                   <li key={`${item.media_type}-${item.id}`}>
                     <button
                       type="button"
-                      onClick={() => navigateAndClose(href, label)}
+                      onClick={() =>
+                        navigateAndClose(
+                          href,
+                          label,
+                          item.media_type === "person" ? null : item.backdrop_path
+                        )
+                      }
                       className="flex w-full items-center gap-3.5 px-2 py-2.5 text-left hover:bg-secondary/60 transition-colors"
                     >
                       <TmdbImage

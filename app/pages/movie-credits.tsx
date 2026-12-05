@@ -20,17 +20,42 @@ import {
 import { useMotion } from "~/components/motion/MotionProvider";
 import { TransitionLink } from "~/components/motion/TransitionLink";
 import { formatYear } from "~/lib/format";
+import { buildSeoMeta } from "~/lib/seo";
+import { getRequestOrigin } from "~/lib/tmdb.server";
 import type { Cast } from "~/types/movie";
 import type { Route } from "./+types/movie-credits";
 
-export function meta({ params }: Route.MetaArgs) {
-  const rawTitle = params.tv_title ?? params.movie_title;
+export function loader({ params, request }: Route.LoaderArgs) {
+  const origin = getRequestOrigin(request);
+  const p = params as {
+    movie_id?: string;
+    movie_title?: string;
+    tv_id?: string;
+    tv_title?: string;
+  };
+  const isTv = Boolean(p.tv_id);
+  const id = p.tv_id ?? p.movie_id ?? "";
+  const rawTitle = p.tv_title ?? p.movie_title;
   const title = rawTitle ? decodeURIComponent(rawTitle) : "Credits";
+  const canonicalUrl = id
+    ? `${origin}/${isTv ? "tv" : "movie"}/${id}/${encodeURIComponent(title)}/cast`
+    : `${origin}/`;
 
-  return [
-    { title: `${title} | Cast` },
-    { name: "Movie-Credits", content: "Movie & Series Credits Page" },
-  ];
+  return { title, canonicalUrl };
+}
+
+export function meta({ loaderData, params }: Route.MetaArgs) {
+  const p = params as { tv_title?: string; movie_title?: string };
+  const rawTitle = p.tv_title ?? p.movie_title;
+  const title =
+    loaderData?.title || (rawTitle ? decodeURIComponent(rawTitle) : "Credits");
+
+  return buildSeoMeta({
+    title: `${title} — Full Cast & Crew | XRINEMA`,
+    description: `Complete cast and production crew ledger for ${title} across every department.`,
+    canonicalUrl: loaderData?.canonicalUrl,
+    type: "website",
+  });
 }
 
 export default function MovieCredits() {
@@ -48,9 +73,10 @@ export default function MovieCredits() {
   const movie = isTv
     ? tvDetailQuery.data
       ? {
-          title: tvDetailQuery.data.name,
-          release_date: tvDetailQuery.data.first_air_date,
-        }
+        title: tvDetailQuery.data.name,
+        release_date: tvDetailQuery.data.first_air_date,
+        backdrop_path: tvDetailQuery.data.backdrop_path,
+      }
       : undefined
     : movieDetailQuery.data;
   const isLoadingMovie = isTv
@@ -137,7 +163,7 @@ export default function MovieCredits() {
           message={
             isTv
               ? "Select a series from Discover or Search to inspect full credits."
-              : "Select a film from the index to inspect full credits."
+              : "Select a film from the home to inspect full credits."
           }
         />
       </main>
@@ -183,6 +209,7 @@ export default function MovieCredits() {
         <TransitionLink
           to={mainRoute}
           transitionLabel={movie?.title || (isTv ? "Series Detail" : "Movie Detail")}
+          transitionBackdrop={movie?.backdrop_path}
           className="inline-flex min-h-11 items-center gap-2 font-mono-meta text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />

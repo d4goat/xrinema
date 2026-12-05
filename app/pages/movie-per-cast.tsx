@@ -14,22 +14,33 @@ import {
 } from "~/components/loading";
 import { useMotion } from "~/components/motion/MotionProvider";
 import { TransitionLink } from "~/components/motion/TransitionLink";
+import { buildSeoMeta } from "~/lib/seo";
+import { getRequestOrigin } from "~/lib/tmdb.server";
 import type { Route } from "./+types/movie-per-cast";
 
 export function loader({ params, request }: Route.LoaderArgs) {
   const url = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const person_name = url.searchParams.get("name");
   return {
     person_id: params.person_id,
     person_name,
+    canonicalUrl: params.person_id
+      ? `${origin}/person/${params.person_id}/more-movie`
+      : `${origin}/`,
   };
 }
 
-export function meta({ data }: Route.MetaArgs) {
-  return [
-    { title: data?.person_name ? `${data.person_name} | Filmography` : "Filmography" },
-    { name: "Movie-Per-Cast", content: "Complete chronological filmography ledger" },
-  ];
+export function meta({ loaderData }: Route.MetaArgs) {
+  const name = loaderData?.person_name;
+  return buildSeoMeta({
+    title: name ? `${name} — Full Filmography | XRINEMA` : "Filmography | XRINEMA",
+    description: name
+      ? `Complete chronological movie and television filmography for ${name}.`
+      : "Complete chronological movie and television filmography ledger.",
+    canonicalUrl: loaderData?.canonicalUrl,
+    type: "profile",
+  });
 }
 
 export default function MoviePerCast() {
@@ -94,9 +105,8 @@ export default function MoviePerCast() {
     <main className="editorial-container pt-28 pb-24 min-h-dvh space-y-12 xrinema-fade-in">
       <header className="border-b border-border pb-8 space-y-6">
         <TransitionLink
-          to={`/person/${person_id}${
-            person_name ? `?name=${encodeURIComponent(person_name)}` : ""
-          }`}
+          to={`/person/${person_id}${person_name ? `?name=${encodeURIComponent(person_name)}` : ""
+            }`}
           transitionLabel={person_name || "Person Dossier"}
           className="inline-flex min-h-11 items-center gap-2 font-mono-meta text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
@@ -107,7 +117,7 @@ export default function MoviePerCast() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
             <p className="font-mono-meta text-[11px] text-muted-foreground">
-              Complete Archival Index
+              Complete Archival Filmography
             </p>
             <h1 className="font-display text-[clamp(2.75rem,7vw,6.5rem)] leading-[0.86]">
               {person_name || "Filmography"}
@@ -118,7 +128,7 @@ export default function MoviePerCast() {
             <span className="font-display text-3xl text-[var(--c-accent-text)] mr-1.5">
               {totalCount}
             </span>
-            Indexed Appearances
+            Appearances
           </div>
         </div>
       </header>

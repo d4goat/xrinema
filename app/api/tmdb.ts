@@ -19,29 +19,55 @@ import type {
 } from "~/types/movie";
 import type { CombinedCredits, Person } from "~/types/person";
 
-const BACKEND_BASE_URL =
-  import.meta.env.VITE_BACKEND_URL || "http://localhost:3001/api/tmdb";
+function resolveBackendBaseUrl(): string {
+  if (import.meta.env.VITE_BACKEND_URL) {
+    return import.meta.env.VITE_BACKEND_URL;
+  }
+  if (typeof window !== "undefined") {
+    const { hostname } = window.location;
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return "http://localhost:3001/api/tmdb";
+    }
+  }
+  return import.meta.env.PROD ? "/api/tmdb" : "http://localhost:3001/api/tmdb";
+}
+
+const BACKEND_BASE_URL = resolveBackendBaseUrl();
 
 type MediaKind = "movie" | "tv";
 
-export function usePopularMovies() {
+export function usePopularMovies(initialData?: Movie[]) {
   return useQuery({
     queryKey: ["popular-movies"],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/movies/popular`).then((res) => res.data.results as Movie[]),
+    initialData,
   });
 }
 
-export function useMoviesDetail({ id }: { id: number | string }) {
+export function useMoviesDetail({
+  id,
+  initialData,
+}: {
+  id: number | string;
+  initialData?: MovieDetail;
+}) {
   return useQuery({
     queryKey: ["movie-detail", id],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/movies/${id}`).then((res) => res.data as MovieDetail),
     enabled: Boolean(id),
+    initialData,
   });
 }
 
-export function useMovieKeywords({ id }: { id: number | string }) {
+export function useMovieKeywords({
+  id,
+  initialData,
+}: {
+  id: number | string;
+  initialData?: { id: number; keywords: Array<{ id: number; name: string }> };
+}) {
   return useQuery({
     queryKey: ["movie-keywords", id],
     queryFn: async () =>
@@ -49,6 +75,7 @@ export function useMovieKeywords({ id }: { id: number | string }) {
         .get(`${BACKEND_BASE_URL}/movies/${id}/keywords`)
         .then((res) => res.data as { id: number; keywords: Array<{ id: number; name: string }> }),
     enabled: Boolean(id),
+    initialData,
   });
 }
 
@@ -75,28 +102,37 @@ export function useMovieTrailer({ id }: { id: number | string }) {
   });
 }
 
-export function useMovieCredits({ id }: { id: number | string }) {
+export function useMovieCredits({
+  id,
+  initialData,
+}: {
+  id: number | string;
+  initialData?: Credits;
+}) {
   return useQuery({
     queryKey: ["movie-credits", id],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/movies/${id}/credits`).then((res) => res.data as Credits),
     enabled: Boolean(id),
+    initialData,
   });
 }
 
-export function useMoviesTopRated() {
+export function useMoviesTopRated(initialData?: Movie[]) {
   return useQuery({
     queryKey: ["top-rated-movies"],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/movies/top_rated`).then((res) => res.data.results as Movie[]),
+    initialData,
   });
 }
 
-export function useUpcomingMovie() {
+export function useUpcomingMovie(initialData?: Movie[]) {
   return useQuery({
     queryKey: ["upcoming-movies"],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/movies/upcoming`).then((res) => res.data.results as Movie[]),
+    initialData,
   });
 }
 
@@ -200,21 +236,35 @@ export function useCollection(id: number | string | null | undefined) {
   });
 }
 
-export function useTvDetail({ id }: { id: number | string }) {
+export function useTvDetail({
+  id,
+  initialData,
+}: {
+  id: number | string;
+  initialData?: TvDetail;
+}) {
   return useQuery({
     queryKey: ["tv-detail", id],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/tv/${id}`).then((res) => res.data as TvDetail),
     enabled: Boolean(id),
+    initialData,
   });
 }
 
-export function useTvCredits({ id }: { id: number | string }) {
+export function useTvCredits({
+  id,
+  initialData,
+}: {
+  id: number | string;
+  initialData?: Credits;
+}) {
   return useQuery({
     queryKey: ["tv-credits", id],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/tv/${id}/credits`).then((res) => res.data as Credits),
     enabled: Boolean(id),
+    initialData,
   });
 }
 
@@ -266,12 +316,19 @@ export function useTvSeason({ id, seasonNumber }: { id: number | string; seasonN
   });
 }
 
-export function usePersonDetail({ id }: { id: number | string }) {
+export function usePersonDetail({
+  id,
+  initialData,
+}: {
+  id: number | string;
+  initialData?: Person;
+}) {
   return useQuery({
     queryKey: ["person-detail", id],
     queryFn: async () =>
       axios.get(`${BACKEND_BASE_URL}/person/${id}`).then((res) => res.data as Person),
     enabled: Boolean(id),
+    initialData,
   });
 }
 

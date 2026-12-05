@@ -21,7 +21,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     index: "01",
-    label: "Index",
+    label: "Home",
     subtitle: "Editorial feature overview & screening slate",
     to: "/",
   },
@@ -393,13 +393,11 @@ const Navbar = () => {
         data-testid="top-navbar-bar"
         inert={isScrolled || menuOpen ? true : undefined}
         aria-hidden={isScrolled || menuOpen ? true : undefined}
-        className={`fixed inset-x-0 top-0 z-[999] transition-colors duration-300 ${
-          isScrolled || menuOpen ? "pointer-events-none" : "pointer-events-auto"
-        } ${
-          isHeroOverlay
+        className={`fixed inset-x-0 top-0 z-[999] transition-colors duration-300 ${isScrolled || menuOpen ? "pointer-events-none" : "pointer-events-auto"
+          } ${isHeroOverlay
             ? "bg-gradient-to-b from-black/75 via-black/35 to-transparent text-[#EDEBE6]"
             : "bg-background/85 backdrop-blur-md border-b border-border/60 text-foreground"
-        }`}
+          }`}
       >
         <nav
           aria-label="Primary"
@@ -408,7 +406,7 @@ const Navbar = () => {
           <div className="flex items-center gap-4">
             <TransitionLink
               to="/"
-              transitionLabel="Xrinema Index"
+              transitionLabel="Xrinema Home"
               onClick={(e) => handleNavClick(e, NAV_ITEMS[0])}
               className="group inline-flex min-h-11 items-center gap-2.5 pr-2"
               data-cursor="HOME"
@@ -433,17 +431,15 @@ const Navbar = () => {
                     transitionLabel={item.label}
                     onClick={(e) => handleNavClick(e, item)}
                     aria-current={active ? "page" : undefined}
-                    className={`group relative inline-flex min-h-11 items-center gap-2 px-1 text-sm font-medium tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-[var(--c-accent)] focus-visible:outline-offset-4 ${
-                      active ? "opacity-100" : "opacity-75 hover:opacity-100"
-                    }`}
+                    className={`group relative inline-flex min-h-11 items-center gap-2 px-1 text-sm font-medium tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-[var(--c-accent)] focus-visible:outline-offset-4 ${active ? "opacity-100" : "opacity-75 hover:opacity-100"
+                      }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`inline-block size-1.5 rounded-full transition-all duration-300 ${
-                        active
+                      className={`inline-block size-1.5 rounded-full transition-all duration-300 ${active
                           ? "bg-[var(--c-accent)] scale-100"
                           : "bg-current scale-0 group-hover:scale-75 group-hover:opacity-60"
-                      }`}
+                        }`}
                     />
                     <span className="font-mono-meta text-[10px] opacity-65">
                       {item.index}
@@ -454,9 +450,8 @@ const Navbar = () => {
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-1 bottom-2 h-[1.5px] bg-[var(--c-accent)] transition-transform duration-300 origin-left ${
-                        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
-                      }`}
+                      className={`pointer-events-none absolute inset-x-1 bottom-2 h-[1.5px] bg-[var(--c-accent)] transition-transform duration-300 origin-left ${active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                        }`}
                     />
                   </TransitionLink>
                 </li>
@@ -506,9 +501,8 @@ const Navbar = () => {
         inert={!isScrolled || menuOpen ? true : undefined}
         aria-hidden={!isScrolled || menuOpen ? true : undefined}
         style={{ zIndex: 999 }}
-        className={`fixed top-4 right-[var(--gutter)] ${
-          isScrolled && !menuOpen ? "pointer-events-auto" : "pointer-events-none opacity-0"
-        }`}
+        className={`fixed top-4 right-[var(--gutter)] ${isScrolled && !menuOpen ? "pointer-events-auto" : "pointer-events-none opacity-0"
+          }`}
       >
         <nav
           aria-label="Floating quick navigation"
@@ -516,7 +510,7 @@ const Navbar = () => {
         >
           <TransitionLink
             to="/"
-            transitionLabel="Xrinema Index"
+            transitionLabel="Xrinema Home"
             onClick={(e) => handleNavClick(e, NAV_ITEMS[0])}
             aria-label="Xrinema Home"
             data-cursor="HOME"
@@ -664,11 +658,10 @@ const Navbar = () => {
                     type="button"
                     onClick={() => setTheme(option)}
                     aria-pressed={theme === option}
-                    className={`min-h-11 px-3.5 rounded-sm border font-mono-meta text-[11px] transition-colors ${
-                      theme === option
+                    className={`min-h-11 px-3.5 rounded-sm border font-mono-meta text-[11px] transition-colors ${theme === option
                         ? "border-[var(--c-accent)] bg-[var(--c-accent)] text-[var(--c-accent-ink)]"
                         : "border-border bg-transparent text-foreground hover:bg-secondary"
-                    }`}
+                      }`}
                   >
                     {option === "dark"
                       ? "Dark Cinema"

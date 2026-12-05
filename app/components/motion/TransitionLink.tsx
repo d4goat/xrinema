@@ -5,6 +5,7 @@ import { usePageTransition } from "./TransitionProvider";
 
 export interface TransitionLinkProps extends LinkProps {
   transitionLabel?: string;
+  transitionBackdrop?: string | null;
 }
 
 export function TransitionLink({
@@ -12,6 +13,7 @@ export function TransitionLink({
   target,
   onClick,
   transitionLabel,
+  transitionBackdrop,
   children,
   ...rest
 }: TransitionLinkProps) {
@@ -89,7 +91,7 @@ export function TransitionLink({
       e.currentTarget.textContent?.trim() ||
       undefined;
 
-    transitionTo(targetFull, fallbackText);
+    transitionTo(targetFull, fallbackText, transitionBackdrop);
   };
 
   return (

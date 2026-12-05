@@ -25,9 +25,11 @@ import {
   TmdbImage,
 } from "~/components/loading";
 import { useMotion } from "~/components/motion/MotionProvider";
+import { usePageTransition } from "~/components/motion/TransitionProvider";
 import { TransitionLink } from "~/components/motion/TransitionLink";
 import { useParallax } from "~/hooks/useParallax";
 import { useSplitReveal } from "~/hooks/useSplitReveal";
+import { resolveTmdbImageUrl } from "~/components/loading/loading.config";
 import {
   formatEditorialDate,
   formatLanguageName,
@@ -35,22 +37,75 @@ import {
   formatRuntime,
   formatYear,
 } from "~/lib/format";
-import type { Cast } from "~/types/movie";
+import { buildSeoMeta, buildTvJsonLd } from "~/lib/seo";
+import { getRequestOrigin, TMDB_SSR_TTL, tmdbServerGet } from "~/lib/tmdb.server";
+import type { Cast, Credits, TvDetail as TvDetailType } from "~/types/movie";
 import type { Route } from "./+types/tv-detail";
 
-export function meta({ params }: Route.MetaArgs) {
-  const title = params.tv_title
+export async function loader({ params, request }: Route.LoaderArgs) {
+  const id = params.tv_id ?? "";
+  const origin = getRequestOrigin(request);
+  const rawTitle = params.tv_title
     ? decodeURIComponent(params.tv_title)
-    : "Series Detail";
-  return [
-    { title: `${title} | Series` },
-    { name: "Tv-Detail", content: "TV Series Dossier" },
-  ];
+    : "Series";
+
+  const [tv, credits] = await Promise.all([
+    id ? tmdbServerGet<TvDetailType>(`/tv/${id}`, { language: "en-US" }, TMDB_SSR_TTL.detail) : null,
+    id ? tmdbServerGet<Credits>(`/tv/${id}/credits`, { language: "en-US" }, TMDB_SSR_TTL.detail) : null,
+  ]);
+
+  const canonicalTitle = tv?.name || rawTitle;
+  const canonicalUrl = id
+    ? `${origin}/tv/${id}/${encodeURIComponent(canonicalTitle)}`
+    : `${origin}/discover?media=tv`;
+
+  return {
+    canonicalUrl,
+    tv: tv ?? undefined,
+    credits: credits ?? undefined,
+  };
 }
 
-export default function TvDetail() {
+export function meta({ loaderData, params }: Route.MetaArgs) {
+  const fallbackTitle = params.tv_title
+    ? decodeURIComponent(params.tv_title)
+    : "Series Detail";
+  const tv = loaderData?.tv;
+  const title = tv?.name || fallbackTitle;
+  const year = formatYear(tv?.first_air_date);
+  const fullTitle = year !== "—" ? `${title} (${year}) | XRINEMA` : `${title} | XRINEMA`;
+  const imageUrl =
+    resolveTmdbImageUrl(tv?.backdrop_path, "backdrop") ||
+    resolveTmdbImageUrl(tv?.poster_path, "poster");
+  const canonicalUrl = loaderData?.canonicalUrl;
+
+  return buildSeoMeta({
+    title: fullTitle,
+    description:
+      tv?.overview ||
+      tv?.tagline ||
+      `Explore ${title} seasons, episodes, cast, and streaming providers on XRINEMA.`,
+    canonicalUrl,
+    imageUrl,
+    imageAlt: `${title} backdrop`,
+    type: "video.tv_show",
+    jsonLd:
+      tv && canonicalUrl ? buildTvJsonLd(tv, loaderData?.credits, canonicalUrl) : null,
+  });
+}
+
+export default function TvDetail({
+  loaderData,
+}: Partial<Route.ComponentProps> = {}) {
   const { tv_id } = useParams();
   const id = tv_id ?? "";
+  const numericId = Number(id);
+  const initialTv =
+    loaderData?.tv && loaderData.tv.id === numericId ? loaderData.tv : undefined;
+  const initialCredits =
+    loaderData?.credits && loaderData.credits.id === numericId
+      ? loaderData.credits
+      : undefined;
   const [selectedSeason, setSelectedSeason] = React.useState<number | null>(null);
   const [simPage, setSimPage] = React.useState(1);
   const [simMode, setSimMode] = React.useState<"recommendations" | "similar">(
@@ -59,6 +114,7 @@ export default function TvDetail() {
   const [trailerOpen, setTrailerOpen] = React.useState(false);
 
   const { refreshScrollTrigger } = useMotion();
+  const { notifyHeroReady } = usePageTransition();
 
   const {
     data: tv,
@@ -66,8 +122,11 @@ export default function TvDetail() {
     isFetching: isFetchingTv,
     error,
     refetch: refetchTv,
-  } = useTvDetail({ id });
-  const { data: credits, isLoading: isLoadingCredits } = useTvCredits({ id });
+  } = useTvDetail({ id, initialData: initialTv });
+  const { data: credits, isLoading: isLoadingCredits } = useTvCredits({
+    id,
+    initialData: initialCredits,
+  });
   const { data: keywords } = useTvKeywords({ id });
 
   const seasons = tv?.seasons ?? [];
@@ -104,6 +163,12 @@ export default function TvDetail() {
   }, [isLoading, isLoadingCredits, activeSeasonNumber, tv, refreshScrollTrigger]);
 
   const isHeroReady = Boolean(!isLoading && tv);
+
+  React.useEffect(() => {
+    if (isHeroReady) {
+      notifyHeroReady();
+    }
+  }, [isHeroReady, notifyHeroReady, tv?.id]);
 
   useParallax(heroBgRef, {
     yPercent: 14,
@@ -165,7 +230,10 @@ export default function TvDetail() {
   return (
     <div className="min-h-dvh pb-24 xrinema-fade-in">
       {/* 1. FULL-BLEED BACKDROP HERO */}
-      <section className="relative bg-[#0A0A0A] text-[#EDEBE6] pt-24 pb-12 sm:pb-16 min-h-[76svh] flex flex-col justify-between overflow-visible">
+      <section
+        data-hero-backdrop
+        className="relative bg-[#0A0A0A] text-[#EDEBE6] pt-24 pb-12 sm:pb-16 min-h-[76svh] flex flex-col justify-between overflow-visible"
+      >
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <div ref={heroBgRef} className="h-full w-full will-change-transform">
             <TmdbImage
@@ -313,7 +381,7 @@ export default function TvDetail() {
             ) : (
               <EmptyState
                 title="No synopsis filed"
-                message="Overview copy has not been indexed yet."
+                message="Overview copy has not been showed yet."
               />
             )}
           </div>
@@ -382,11 +450,10 @@ export default function TvDetail() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setSelectedSeason(s.season_number)}
-                    className={`min-h-10 rounded-xs border px-3.5 font-mono-meta text-[11px] transition-colors ${
-                      active
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border text-muted-foreground hover:text-foreground"
-                    }`}
+                    className={`min-h-10 rounded-xs border px-3.5 font-mono-meta text-[11px] transition-colors ${active
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                      }`}
                   >
                     {s.season_number === 0
                       ? "Specials"
@@ -471,7 +538,7 @@ export default function TvDetail() {
             <TransitionLink
               to="cast"
               transitionLabel={`${tv.name} Cast`}
-              data-cursor="INDEX"
+              data-cursor="HOME"
               className="group inline-flex min-h-11 items-center gap-2 border-b border-border pb-1 font-mono-meta text-xs hover:border-foreground transition-colors"
             >
               <span>Full cast &amp; crew</span>
@@ -609,11 +676,10 @@ export default function TvDetail() {
                     setSimMode(opt.key);
                     setSimPage(1);
                   }}
-                  className={`min-h-9 px-3 rounded-xs font-mono-meta text-[11px] transition-colors ${
-                    simMode === opt.key
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`min-h-9 px-3 rounded-xs font-mono-meta text-[11px] transition-colors ${simMode === opt.key
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -643,12 +709,12 @@ export default function TvDetail() {
                       key={item.id}
                       to={`/tv/${item.id}/${encodeURIComponent(itemTitle)}`}
                       transitionLabel={itemTitle}
+                      transitionBackdrop={item.backdrop_path}
                       data-cursor="OPEN"
-                      className={`group block space-y-2.5 ${
-                        isFeatured
-                          ? "col-span-2 md:col-span-6 md:row-span-2"
-                          : "col-span-1 md:col-span-3"
-                      }`}
+                      className={`group block space-y-2.5 ${isFeatured
+                        ? "col-span-2 md:col-span-6 md:row-span-2"
+                        : "col-span-1 md:col-span-3"
+                        }`}
                     >
                       <TmdbImage
                         path={item.poster_path}

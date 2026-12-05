@@ -61,7 +61,7 @@ function TrailerPlayer({
     return (
       <div className="flex h-full min-h-[50svh] items-center justify-center">
         <EmptyState
-          title="No trailer indexed"
+          title="No trailer Showed"
           message={`No playable trailer video was returned for ${movieTitle}.`}
           className="max-w-md bg-[#141414] text-[#EDEBE6] border-[#EDEBE6]/20"
         />

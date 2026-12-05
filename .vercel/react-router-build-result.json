@@ -1,0 +1,290 @@
+{
+  "buildManifest": {
+    "serverBundles": {
+      "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0": {
+        "id": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+        "file": "build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/index.js",
+        "config": {
+          "runtime": "nodejs"
+        }
+      }
+    },
+    "routeIdToServerBundleId": {
+      "root": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "routes/robots.txt": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "routes/sitemap.xml": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "routes/home": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "pages/search": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "pages/discover": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "pages/movie-detail": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "pages/movie-credits": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "pages/tv-detail": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "tv-credits": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "pages/cast-detail": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0",
+      "pages/movie-per-cast": "nodejs_eyJydW50aW1lIjoibm9kZWpzIn0"
+    },
+    "routes": {
+      "root": {
+        "id": "root",
+        "file": "app/root.tsx",
+        "path": "",
+        "config": {
+          "runtime": "nodejs"
+        }
+      },
+      "routes/robots.txt": {
+        "id": "routes/robots.txt",
+        "parentId": "root",
+        "file": "app/routes/robots.txt.ts",
+        "path": "robots.txt",
+        "config": {}
+      },
+      "routes/sitemap.xml": {
+        "id": "routes/sitemap.xml",
+        "parentId": "root",
+        "file": "app/routes/sitemap.xml.ts",
+        "path": "sitemap.xml",
+        "config": {}
+      },
+      "layouts/AppLayout": {
+        "id": "layouts/AppLayout",
+        "parentId": "root",
+        "file": "app/layouts/AppLayout.tsx",
+        "config": {}
+      },
+      "routes/home": {
+        "id": "routes/home",
+        "parentId": "layouts/AppLayout",
+        "file": "app/routes/home.tsx",
+        "index": true,
+        "config": {}
+      },
+      "pages/search": {
+        "id": "pages/search",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/search.tsx",
+        "path": "search",
+        "config": {}
+      },
+      "pages/discover": {
+        "id": "pages/discover",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/discover.tsx",
+        "path": "discover",
+        "config": {}
+      },
+      "pages/movie-detail": {
+        "id": "pages/movie-detail",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/movie-detail.tsx",
+        "path": "movie/:movie_id/:movie_title",
+        "index": true,
+        "config": {}
+      },
+      "pages/movie-credits": {
+        "id": "pages/movie-credits",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/movie-credits.tsx",
+        "path": "movie/:movie_id/:movie_title/cast",
+        "config": {}
+      },
+      "pages/tv-detail": {
+        "id": "pages/tv-detail",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/tv-detail.tsx",
+        "path": "tv/:tv_id/:tv_title",
+        "index": true,
+        "config": {}
+      },
+      "tv-credits": {
+        "id": "tv-credits",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/movie-credits.tsx",
+        "path": "tv/:tv_id/:tv_title/cast",
+        "config": {}
+      },
+      "pages/cast-detail": {
+        "id": "pages/cast-detail",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/cast-detail.tsx",
+        "path": "person/:person_id",
+        "index": true,
+        "config": {}
+      },
+      "pages/movie-per-cast": {
+        "id": "pages/movie-per-cast",
+        "parentId": "layouts/AppLayout",
+        "file": "app/pages/movie-per-cast.tsx",
+        "path": "person/:person_id/more-movie",
+        "config": {}
+      }
+    }
+  },
+  "reactRouterConfig": {
+    "appDirectory": "D:/xrinema/app",
+    "basename": "/",
+    "buildDirectory": "D:/xrinema/build",
+    "future": {
+      "v8_middleware": false,
+      "unstable_optimizeDeps": false,
+      "unstable_splitRouteModules": false,
+      "unstable_subResourceIntegrity": false,
+      "unstable_viteEnvironmentApi": false
+    },
+    "routes": {
+      "root": {
+        "id": "root",
+        "file": "root.tsx",
+        "path": ""
+      },
+      "routes/robots.txt": {
+        "id": "routes/robots.txt",
+        "parentId": "root",
+        "file": "./routes/robots.txt.ts",
+        "path": "robots.txt"
+      },
+      "routes/sitemap.xml": {
+        "id": "routes/sitemap.xml",
+        "parentId": "root",
+        "file": "./routes/sitemap.xml.ts",
+        "path": "sitemap.xml"
+      },
+      "layouts/AppLayout": {
+        "id": "layouts/AppLayout",
+        "parentId": "root",
+        "file": "./layouts/AppLayout.tsx"
+      },
+      "routes/home": {
+        "id": "routes/home",
+        "parentId": "layouts/AppLayout",
+        "file": "routes/home.tsx",
+        "index": true
+      },
+      "pages/search": {
+        "id": "pages/search",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/search.tsx",
+        "path": "search"
+      },
+      "pages/discover": {
+        "id": "pages/discover",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/discover.tsx",
+        "path": "discover"
+      },
+      "pages/movie-detail": {
+        "id": "pages/movie-detail",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/movie-detail.tsx",
+        "path": "movie/:movie_id/:movie_title",
+        "index": true
+      },
+      "pages/movie-credits": {
+        "id": "pages/movie-credits",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/movie-credits.tsx",
+        "path": "movie/:movie_id/:movie_title/cast"
+      },
+      "pages/tv-detail": {
+        "id": "pages/tv-detail",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/tv-detail.tsx",
+        "path": "tv/:tv_id/:tv_title",
+        "index": true
+      },
+      "tv-credits": {
+        "id": "tv-credits",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/movie-credits.tsx",
+        "path": "tv/:tv_id/:tv_title/cast"
+      },
+      "pages/cast-detail": {
+        "id": "pages/cast-detail",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/cast-detail.tsx",
+        "path": "person/:person_id",
+        "index": true
+      },
+      "pages/movie-per-cast": {
+        "id": "pages/movie-per-cast",
+        "parentId": "layouts/AppLayout",
+        "file": "./pages/movie-per-cast.tsx",
+        "path": "person/:person_id/more-movie"
+      }
+    },
+    "routeDiscovery": {
+      "mode": "lazy",
+      "manifestPath": "/__manifest"
+    },
+    "serverBuildFile": "index.js",
+    "serverModuleFormat": "esm",
+    "ssr": true,
+    "unstable_routeConfig": [
+      {
+        "id": "root",
+        "path": "",
+        "file": "root.tsx",
+        "children": [
+          {
+            "file": "./routes/robots.txt.ts",
+            "path": "robots.txt"
+          },
+          {
+            "file": "./routes/sitemap.xml.ts",
+            "path": "sitemap.xml"
+          },
+          {
+            "file": "./layouts/AppLayout.tsx",
+            "children": [
+              {
+                "file": "routes/home.tsx",
+                "index": true
+              },
+              {
+                "file": "./pages/search.tsx",
+                "path": "search"
+              },
+              {
+                "file": "./pages/discover.tsx",
+                "path": "discover"
+              },
+              {
+                "file": "./pages/movie-detail.tsx",
+                "index": true,
+                "path": "movie/:movie_id/:movie_title"
+              },
+              {
+                "file": "./pages/movie-credits.tsx",
+                "path": "movie/:movie_id/:movie_title/cast"
+              },
+              {
+                "file": "./pages/tv-detail.tsx",
+                "index": true,
+                "path": "tv/:tv_id/:tv_title"
+              },
+              {
+                "file": "./pages/movie-credits.tsx",
+                "path": "tv/:tv_id/:tv_title/cast",
+                "id": "tv-credits"
+              },
+              {
+                "file": "./pages/cast-detail.tsx",
+                "index": true,
+                "path": "person/:person_id"
+              },
+              {
+                "file": "./pages/movie-per-cast.tsx",
+                "path": "person/:person_id/more-movie"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "viteConfig": {
+    "build": {
+      "assetsDir": "assets"
+    }
+  }
+}

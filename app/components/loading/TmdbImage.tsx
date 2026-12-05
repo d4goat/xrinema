@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Film, User } from "lucide-react";
 import { cn } from "~/lib/utils";
-import { loadingConfig, type TmdbImageSizeKey } from "./loading.config";
+import { loadingConfig, resolveTmdbImageUrl, type TmdbImageSizeKey } from "./loading.config";
 
 export interface TmdbImageProps {
   path?: string | null;
@@ -24,12 +24,6 @@ function getInitials(text: string): string {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-function buildTmdbUrl(path: string, sizeCode: string): string {
-  if (/^https?:\/\//i.test(path)) return path;
-  const normalized = path.startsWith("/") ? path : `/${path}`;
-  return `${loadingConfig.imageBaseUrl}/${sizeCode}${normalized}`;
-}
-
 export function TmdbImage({
   path,
   size = "card",
@@ -47,23 +41,18 @@ export function TmdbImage({
   const [hasError, setHasError] = React.useState(false);
   const imgRef = React.useRef<HTMLImageElement | null>(null);
 
-  const resolvedSize =
-    loadingConfig.imageSizes[size as TmdbImageSizeKey] ?? size;
-
-  const isLocalAsset = Boolean(
-    path && !path.startsWith("http") && !/^\/[a-zA-Z0-9_-]{15,}\.(jpg|jpeg|png|webp)$/i.test(path) && (path === "/hero.png" || path === "/blank.png" || path === "/movie.jpg")
+  const fullSrc = React.useMemo(
+    () => resolveTmdbImageUrl(path, size),
+    [path, size]
   );
 
-  const fullSrc = React.useMemo(() => {
-    if (!path) return null;
-    if (isLocalAsset) return path;
-    return buildTmdbUrl(path, resolvedSize);
-  }, [path, isLocalAsset, resolvedSize]);
-
   const thumbSrc = React.useMemo(() => {
-    if (!path || isLocalAsset || /^https?:\/\//i.test(path)) return null;
-    return buildTmdbUrl(path, loadingConfig.imageSizes.thumb);
-  }, [path, isLocalAsset]);
+    if (!path || /^https?:\/\//i.test(path)) return null;
+    if (path === "/hero.png" || path === "/blank.png" || path === "/movie.jpg") {
+      return null;
+    }
+    return resolveTmdbImageUrl(path, "thumb");
+  }, [path]);
 
   React.useEffect(() => {
     setLoaded(false);

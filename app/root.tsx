@@ -54,19 +54,34 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnReconnect: false,
-      retry: false,
-      staleTime: 5 * 60 * 1000,
-      refetchOnWindowFocus: false,
-      networkMode: "always",
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        refetchOnReconnect: false,
+        retry: false,
+        staleTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: false,
+        networkMode: "always",
+      },
     },
-  },
-});
+  });
+}
+
+let browserQueryClient: QueryClient | undefined;
+
+function getQueryClient() {
+  if (typeof window === "undefined") {
+    return makeQueryClient();
+  }
+  if (!browserQueryClient) {
+    browserQueryClient = makeQueryClient();
+  }
+  return browserQueryClient;
+}
 
 export default function App() {
+  const queryClient = getQueryClient();
   return (
     <ThemeProvider defaultTheme="dark" storageKey="ui-theme">
       <MotionProvider>
@@ -117,10 +132,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
               <div className="pt-2">
                 <TransitionLink
                   to="/"
-                  transitionLabel="Xrinema Index"
+                  transitionLabel="Home"
                   className="inline-flex min-h-11 items-center border border-border bg-[var(--c-accent)] px-6 py-3 font-mono-meta text-xs font-medium text-[var(--c-accent-ink)] hover:opacity-90 transition-opacity"
                 >
-                  Return to Index
+                  Return to Home
                 </TransitionLink>
               </div>
               {stack && (

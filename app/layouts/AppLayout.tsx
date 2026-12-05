@@ -59,7 +59,7 @@ export default function AppLayout() {
               <span key={idx} className="inline-flex items-center gap-6 px-4 whitespace-nowrap">
                 <span>XRINEMA CINEMA ARCHIVE</span>
                 <span className="inline-block size-1 rounded-full bg-[var(--c-accent)]" />
-                <span>CURATED MOTION &amp; CAST INDEX</span>
+                <span>CURATED MOTION &amp; CAST</span>
                 <span className="inline-block size-1 rounded-full bg-current opacity-40" />
                 <span>LIVE TMDB CATALOGUE</span>
                 <span className="inline-block size-1 rounded-full bg-current opacity-40" />
@@ -71,12 +71,9 @@ export default function AppLayout() {
         <div className="editorial-container py-12 md:py-16">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-end">
             <div className="md:col-span-6 space-y-4">
-              <p className="font-mono-meta text-[11px] text-muted-foreground">
-                05 / Cinema Dossier &amp; Archive
-              </p>
               <TransitionLink
                 to="/"
-                transitionLabel="Xrinema Index"
+                transitionLabel="Xrinema Home"
                 className="inline-block font-display text-[clamp(4.5rem,14vw,11.5rem)] leading-[0.8] tracking-[-0.04em] hover:text-[var(--c-accent-text)] transition-colors"
                 data-cursor="HOME"
               >
@@ -96,12 +93,12 @@ export default function AppLayout() {
                 <li>
                   <TransitionLink
                     to="/"
-                    transitionLabel="Index Overview"
+                    transitionLabel="Overview"
                     className="group inline-flex min-h-11 items-center py-1"
                   >
                     <span className="roll">
-                      <span>Index Overview</span>
-                      <span aria-hidden="true">Index Overview</span>
+                      <span>Home</span>
+                      <span aria-hidden="true">Home</span>
                     </span>
                   </TransitionLink>
                 </li>

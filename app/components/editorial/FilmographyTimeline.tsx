@@ -18,6 +18,7 @@ export interface NormalizedCredit {
   department: string;
   role: string;
   posterPath: string | null;
+  backdropPath: string | null;
   popularity: number;
 }
 
@@ -54,6 +55,7 @@ export function normalizeCombinedCredits(
       department,
       role,
       posterPath: raw.poster_path ?? null,
+      backdropPath: raw.backdrop_path ?? null,
       popularity: Number(raw.popularity) || 0,
     });
   };
@@ -339,6 +341,7 @@ export function FilmographyTimeline({
                         key={entry.uid}
                         to={targetPath}
                         transitionLabel={entry.title}
+                        transitionBackdrop={entry.backdropPath}
                         data-cursor="OPEN"
                         className="group block"
                         {...pointerHandlers}

@@ -14,14 +14,25 @@ import {
 import { useMotion } from "~/components/motion/MotionProvider";
 import { TransitionLink } from "~/components/motion/TransitionLink";
 import { formatRating, formatYear } from "~/lib/format";
+import { buildSeoMeta } from "~/lib/seo";
+import { getRequestOrigin } from "~/lib/tmdb.server";
 import type { MultiSearchItem } from "~/types/movie";
 import type { Route } from "./+types/search";
 
-export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "Search | XRINEMA" },
-    { name: "description", content: "Search movies, television series, and people across TMDB." },
-  ];
+export function loader({ request }: Route.LoaderArgs) {
+  const origin = getRequestOrigin(request);
+  return {
+    canonicalUrl: `${origin}/search`,
+  };
+}
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  return buildSeoMeta({
+    title: "Search Archive | XRINEMA",
+    description: "Search movies, television series, and cast or crew people across XRINEMA.",
+    canonicalUrl: loaderData?.canonicalUrl,
+    noindex: true,
+  });
 }
 
 export default function SearchPage() {
@@ -76,7 +87,7 @@ export default function SearchPage() {
               Archive Search
             </p>
             <h1 className="font-display text-[clamp(2.75rem,7vw,6.25rem)] leading-[0.86]">
-              Search Index
+              Search Film
             </h1>
           </div>
 
@@ -130,11 +141,10 @@ export default function SearchPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => updateParams({ type: tab.key === "all" ? null : tab.key })}
-                className={`min-h-9 px-3.5 rounded-xs font-mono-meta text-[11px] transition-colors ${
-                  active
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`min-h-9 px-3.5 rounded-xs font-mono-meta text-[11px] transition-colors ${active
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 {tab.label}
               </button>
@@ -186,6 +196,9 @@ export default function SearchPage() {
                   key={`${item.media_type}-${item.id}`}
                   to={buildMediaHref(item)}
                   transitionLabel={title}
+                  transitionBackdrop={
+                    item.media_type === "person" ? null : item.backdrop_path
+                  }
                   data-cursor="OPEN"
                   className="group block space-y-2.5"
                 >

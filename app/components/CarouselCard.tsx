@@ -140,6 +140,7 @@ const CarouselCard: react.FC<CarouselCardProps> = ({ autoplay = false, item, see
                         <TransitionLink
                             to={`/movie/${item.id}/${encodeURIComponent(item.title)}`}
                             transitionLabel={item.title}
+                            transitionBackdrop={item.backdrop_path}
                         >
                             <LazyCarouseItem index={index} item={item} />
                         </TransitionLink>

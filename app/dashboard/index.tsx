@@ -34,14 +34,24 @@ import {
 import { isMobileViewport } from "~/lib/motion";
 import type { Movie } from "~/types/movie";
 
-export default function Home() {
+export interface WelcomeProps {
+  initialPopular?: Movie[];
+  initialTopRated?: Movie[];
+  initialUpcoming?: Movie[];
+}
+
+export default function Home({
+  initialPopular,
+  initialTopRated,
+  initialUpcoming,
+}: WelcomeProps = {}) {
   const {
     data: popularMovies,
     isLoading: isLoadingPopular,
     isError: isErrorPopular,
     isFetching: isFetchingPopular,
     refetch: refetchPopular,
-  } = usePopularMovies();
+  } = usePopularMovies(initialPopular);
 
   const {
     data: topRatedMovies,
@@ -49,7 +59,7 @@ export default function Home() {
     isError: isErrorTop,
     isFetching: isFetchingTop,
     refetch: refetchTop,
-  } = useMoviesTopRated();
+  } = useMoviesTopRated(initialTopRated);
 
   const {
     data: upcomingMovies,
@@ -57,7 +67,7 @@ export default function Home() {
     isError: isErrorUpcoming,
     isFetching: isFetchingUpcoming,
     refetch: refetchUpcoming,
-  } = useUpcomingMovie();
+  } = useUpcomingMovie(initialUpcoming);
 
   const { reducedMotion, refreshScrollTrigger } = useMotion();
 
@@ -374,6 +384,7 @@ export default function Home() {
                       activeHeroMovie.title
                     )}`}
                     transitionLabel={activeHeroMovie.title}
+                    transitionBackdrop={activeHeroMovie.backdrop_path}
                     data-cursor="VIEW"
                     className="inline-flex min-h-11 items-center gap-2 rounded-xs bg-[var(--c-accent)] px-6 py-3 font-mono-meta text-xs font-medium text-[#0A0A0A] hover:brightness-110 transition"
                   >
@@ -421,11 +432,10 @@ export default function Home() {
                         aria-pressed={isSelected}
                         aria-label={`Switch showcase to ${thumb.title}`}
                         data-cursor="CUE"
-                        className={`group relative w-20 sm:w-24 shrink-0 overflow-hidden rounded-xs border transition-all ${
-                          isSelected
-                            ? "border-[#EDEBE6] opacity-100 scale-100"
-                            : "border-[#EDEBE6]/25 opacity-65 hover:opacity-100 hover:border-[#EDEBE6]/65"
-                        }`}
+                        className={`group relative w-20 sm:w-24 shrink-0 overflow-hidden rounded-xs border transition-all ${isSelected
+                          ? "border-[#EDEBE6] opacity-100 scale-100"
+                          : "border-[#EDEBE6]/25 opacity-65 hover:opacity-100 hover:border-[#EDEBE6]/65"
+                          }`}
                       >
                         <TmdbImage
                           path={thumb.backdrop_path || thumb.poster_path}
@@ -532,12 +542,12 @@ export default function Home() {
                     key={movie.id}
                     to={`/movie/${movie.id}/${encodeURIComponent(movie.title)}`}
                     transitionLabel={movie.title}
+                    transitionBackdrop={movie.backdrop_path}
                     data-cursor="OPEN"
-                    className={`group shrink-0 w-[68vw] sm:w-[42vw] md:w-[22vw] max-w-[320px] snap-center transition-all duration-500 ${
-                      isFocused
-                        ? "md:scale-[1.08] opacity-100"
-                        : "md:scale-[0.86] md:opacity-65 hover:opacity-100"
-                    }`}
+                    className={`group shrink-0 w-[68vw] sm:w-[42vw] md:w-[22vw] max-w-[320px] snap-center transition-all duration-500 ${isFocused
+                      ? "md:scale-[1.08] opacity-100"
+                      : "md:scale-[0.86] md:opacity-65 hover:opacity-100"
+                      }`}
                   >
                     <article className="space-y-3">
                       <TmdbImage
@@ -587,7 +597,7 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
             <div className="md:col-span-8 space-y-2">
               <p className="font-mono-meta text-[11px] text-muted-foreground">
-                03 / Archive Index
+                03 / Archive Film
               </p>
               <h2 className="font-display text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.86]">
                 The Canon
@@ -625,6 +635,7 @@ export default function Home() {
                   key={movie.id}
                   to={`/movie/${movie.id}/${encodeURIComponent(movie.title)}`}
                   transitionLabel={movie.title}
+                  transitionBackdrop={movie.backdrop_path}
                   data-cursor="OPEN"
                   onMouseEnter={(e) =>
                     setCanonHover({
@@ -753,6 +764,7 @@ export default function Home() {
                               movie.title
                             )}`}
                             transitionLabel={movie.title}
+                            transitionBackdrop={movie.backdrop_path}
                             data-cursor="VIEW"
                             className="group block space-y-2.5"
                           >

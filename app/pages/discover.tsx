@@ -13,13 +13,31 @@ import {
 import { useMotion } from "~/components/motion/MotionProvider";
 import { TransitionLink } from "~/components/motion/TransitionLink";
 import { formatRating, formatYear } from "~/lib/format";
+import { buildSeoMeta } from "~/lib/seo";
+import { getRequestOrigin } from "~/lib/tmdb.server";
 import type { Route } from "./+types/discover";
 
-export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "Discover | XRINEMA" },
-    { name: "description", content: "Browse and filter movies and television series by genre, year, and rating." },
-  ];
+export function loader({ request }: Route.LoaderArgs) {
+  const origin = getRequestOrigin(request);
+  const url = new URL(request.url);
+  const media = url.searchParams.get("media") === "tv" ? "tv" : "movie";
+  return {
+    media,
+    canonicalUrl:
+      media === "tv" ? `${origin}/discover?media=tv` : `${origin}/discover`,
+  };
+}
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const isTv = loaderData?.media === "tv";
+  return buildSeoMeta({
+    title: isTv ? "Discover TV Series | XRINEMA" : "Discover Movies | XRINEMA",
+    description: isTv
+      ? "Browse and filter broadcast and streaming television series by genre, year, and rating."
+      : "Browse and filter movies by genre, release year, keyword, and critical rating.",
+    canonicalUrl: loaderData?.canonicalUrl,
+    type: "website",
+  });
 }
 
 export default function DiscoverPage() {
@@ -83,7 +101,7 @@ export default function DiscoverPage() {
             <span className="font-display text-3xl text-[var(--c-accent-text)] mr-1.5 tabular-nums">
               {totalResults}
             </span>
-            Indexed Titles
+            Showed Titles
           </p>
         </div>
 
@@ -113,11 +131,10 @@ export default function DiscoverPage() {
                       page: "1",
                     })
                   }
-                  className={`min-h-9 px-3.5 rounded-xs font-mono-meta text-[11px] transition-colors ${
-                    active
+                  className={`min-h-9 px-3.5 rounded-xs font-mono-meta text-[11px] transition-colors ${active
                       ? "bg-foreground text-background"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -150,11 +167,10 @@ export default function DiscoverPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => updateParams({ sort: opt.key, page: "1" })}
-                  className={`min-h-9 px-3 rounded-xs font-mono-meta text-[11px] transition-colors ${
-                    active
+                  className={`min-h-9 px-3 rounded-xs font-mono-meta text-[11px] transition-colors ${active
                       ? "bg-foreground text-background"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -212,11 +228,10 @@ export default function DiscoverPage() {
               type="button"
               aria-pressed={!genre}
               onClick={() => updateParams({ genre: null, page: "1" })}
-              className={`min-h-9 rounded-xs border px-3 font-mono-meta text-[11px] transition-colors ${
-                !genre
+              className={`min-h-9 rounded-xs border px-3 font-mono-meta text-[11px] transition-colors ${!genre
                   ? "border-foreground bg-foreground text-background"
                   : "border-border text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               All Genres
             </button>
@@ -233,11 +248,10 @@ export default function DiscoverPage() {
                       page: "1",
                     })
                   }
-                  className={`min-h-9 rounded-xs border px-3 font-mono-meta text-[11px] transition-colors ${
-                    active
+                  className={`min-h-9 rounded-xs border px-3 font-mono-meta text-[11px] transition-colors ${active
                       ? "border-foreground bg-foreground text-background"
                       : "border-border text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {g.name}
                 </button>
@@ -289,6 +303,7 @@ export default function DiscoverPage() {
                   key={item.id}
                   to={href}
                   transitionLabel={title}
+                  transitionBackdrop={item.backdrop_path}
                   data-cursor="OPEN"
                   className="group block space-y-2.5"
                 >

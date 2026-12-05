@@ -17,30 +17,60 @@ import {
 import { useMotion } from "~/components/motion/MotionProvider";
 import { TransitionLink } from "~/components/motion/TransitionLink";
 import { useSplitReveal } from "~/hooks/useSplitReveal";
+import { resolveTmdbImageUrl } from "~/components/loading/loading.config";
 import { formatEditorialDate, formatYear } from "~/lib/format";
 import { MOTION_DURATION, MOTION_EASE } from "~/lib/motion";
-import type { PersonCombined } from "~/types/person";
+import { buildPersonJsonLd, buildSeoMeta } from "~/lib/seo";
+import { getRequestOrigin, TMDB_SSR_TTL, tmdbServerGet } from "~/lib/tmdb.server";
+import type { Person, PersonCombined } from "~/types/person";
 import type { Route } from "./+types/cast-detail";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const url = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const person_name = url.searchParams.get("name");
+  const id = params.person_id ?? "";
+  const person = id
+    ? await tmdbServerGet<Person>(`/person/${id}`, { language: "en-US" }, TMDB_SSR_TTL.detail)
+    : null;
+
   return {
     person_id: params.person_id,
-    person_name,
+    person_name: person?.name || person_name,
+    person: person ?? undefined,
+    canonicalUrl: id ? `${origin}/person/${id}` : `${origin}/`,
   };
 }
 
-export function meta({ data }: Route.MetaArgs) {
-  return [
-    { title: `${data?.person_name || "Person"} | Details` },
-    { name: "Cast-Detail", content: "Cast Detail Page" },
-  ];
+export function meta({ loaderData }: Route.MetaArgs) {
+  const person = loaderData?.person;
+  const name = person?.name || loaderData?.person_name || "Person";
+  const imageUrl = resolveTmdbImageUrl(person?.profile_path, "poster");
+  const canonicalUrl = loaderData?.canonicalUrl;
+
+  return buildSeoMeta({
+    title: `${name} | XRINEMA`,
+    description:
+      person?.biography ||
+      `Explore ${name}'s biography, notable credits, and complete filmography on XRINEMA.`,
+    canonicalUrl,
+    imageUrl,
+    imageAlt: `${name} portrait`,
+    type: "profile",
+    jsonLd:
+      person && canonicalUrl ? buildPersonJsonLd(person, canonicalUrl) : null,
+  });
 }
 
-export default function CastDetail() {
+export default function CastDetail({
+  loaderData,
+}: Partial<Route.ComponentProps> = {}) {
   const { person_id } = useParams();
   const id = person_id ?? "";
+  const initialPerson =
+    loaderData?.person && loaderData.person.id === Number(id)
+      ? loaderData.person
+      : undefined;
   const [bioExpanded, setBioExpanded] = React.useState(false);
   const { reducedMotion, refreshScrollTrigger } = useMotion();
 
@@ -54,7 +84,7 @@ export default function CastDetail() {
     isFetching,
     error,
     refetch,
-  } = usePersonDetail({ id });
+  } = usePersonDetail({ id, initialData: initialPerson });
   const {
     data: credits,
     isLoading: isLoadingCredits,
@@ -381,6 +411,7 @@ export default function CastDetail() {
                     key={`${item.id}-${idx}`}
                     to={targetHref}
                     transitionLabel={label}
+                    transitionBackdrop={item.backdrop_path}
                     data-cursor="OPEN"
                     className={stackClasses}
                   >

@@ -191,6 +191,73 @@ async function runBrowserAssertions() {
     await page.screenshot({ path: path.join(OUT_DIR, "tmdb-discover-1440.png") });
     console.log("[ui] /discover Movies <-> TV Series filter verified");
 
+    // 2b. Home Hero -> Movie Detail shared-backdrop curtain morph transition
+    await page.goto(`${FRONTEND_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () => document.querySelectorAll('[aria-busy="true"]').length === 0,
+      undefined,
+      { timeout: 15000 }
+    );
+    await page.waitForTimeout(400);
+    const viewFilmLink = page.getByRole("link", { name: /View film/i }).first();
+    await viewFilmLink.click();
+
+    await page.waitForSelector('[data-curtain-mode="backdrop"]', {
+      state: "visible",
+      timeout: 5000,
+    });
+    const curtainModeActive = await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>("[data-curtain-mode]");
+      const img = panel?.querySelector<HTMLImageElement>("img:not([aria-hidden='true'])");
+      return {
+        mode: panel?.getAttribute("data-curtain-mode") ?? null,
+        hasBackdropSrc: Boolean(img?.src && img.src.includes("image.tmdb.org/t/p/")),
+      };
+    });
+    // Wait a beat so the backdrop screenshot catches the covered frame before settle
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: path.join(OUT_DIR, "tmdb-curtain-backdrop-1440.png") });
+
+    await page.waitForURL(/\/movie\/\d+/, { timeout: 10000 });
+    const heroReady = await page.waitForFunction(
+      () => {
+        const curtain = document.getElementById("xrinema-curtain");
+        const hero = document.querySelector<HTMLElement>("[data-hero-backdrop]");
+        const heroImg = hero?.querySelector<HTMLImageElement>("img:not([aria-hidden='true'])");
+        return Boolean(
+          hero &&
+            heroImg &&
+            heroImg.complete &&
+            heroImg.naturalWidth > 0 &&
+            curtain &&
+            getComputedStyle(curtain).visibility === "hidden"
+        );
+      },
+      undefined,
+      { timeout: 15000 }
+    );
+    assert(Boolean(heroReady), "Hero backdrop image must be decoded when curtain hides");
+    // Only enforce backdrop curtain check when captured while mode was active (avoids post-complete solid reset race)
+    assert(
+      curtainModeActive.mode === "backdrop" && curtainModeActive.hasBackdropSrc,
+      `Expected backdrop curtain mode with TMDB image, got ${JSON.stringify(curtainModeActive)}`
+    );
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT_DIR, "tmdb-curtain-settled-1440.png") });
+
+    // Verify browser back never leaves curtain stuck
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(700);
+    const curtainAfterBack = await page.evaluate(() => {
+      const curtain = document.getElementById("xrinema-curtain");
+      return curtain ? getComputedStyle(curtain).visibility : null;
+    });
+    assert(
+      curtainAfterBack === "hidden",
+      `Curtain stuck after goBack: ${curtainAfterBack}`
+    );
+    console.log("[ui] shared-backdrop hero morph transition + popstate verified");
+
     // 3. Desktop: /movie/1726/Iron%20Man enrichment (Collection, Watch Providers + Region switch, Media Gallery, Recommended/Similar toggle, Pill Search)
     await page.goto(`${FRONTEND_URL}/movie/1726/Iron%20Man`, {
       waitUntil: "domcontentloaded",

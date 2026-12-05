@@ -28,9 +28,11 @@ import {
   TmdbImage,
 } from "~/components/loading";
 import { useMotion } from "~/components/motion/MotionProvider";
+import { usePageTransition } from "~/components/motion/TransitionProvider";
 import { TransitionLink } from "~/components/motion/TransitionLink";
 import { useParallax } from "~/hooks/useParallax";
 import { useSplitReveal } from "~/hooks/useSplitReveal";
+import { resolveTmdbImageUrl } from "~/components/loading/loading.config";
 import {
   formatCompactCurrency,
   formatEditorialDate,
@@ -40,22 +42,91 @@ import {
   formatYear,
 } from "~/lib/format";
 import { isMobileViewport, MOTION_DURATION, MOTION_EASE } from "~/lib/motion";
-import type { Cast, MovieDetail as MovieDetailType } from "~/types/movie";
+import { buildMovieJsonLd, buildSeoMeta } from "~/lib/seo";
+import { getRequestOrigin, TMDB_SSR_TTL, tmdbServerGet } from "~/lib/tmdb.server";
+import type { Cast, Credits, MovieDetail as MovieDetailType } from "~/types/movie";
 import type { Route } from "./+types/movie-detail";
 
-export function meta({ params }: Route.MetaArgs) {
-  const title = params.movie_title
+export async function loader({ params, request }: Route.LoaderArgs) {
+  const id = params.movie_id ?? "";
+  const origin = getRequestOrigin(request);
+  const rawTitle = params.movie_title
     ? decodeURIComponent(params.movie_title)
-    : "Movie Detail";
-  return [
-    { title: `${title} | Details` },
-    { name: "Movie-Detail", content: "Movie Detail Page" },
-  ];
+    : "Movie";
+
+  const [movie, keywords, credits] = await Promise.all([
+    id ? tmdbServerGet<MovieDetailType>(`/movie/${id}`, { language: "en-US" }, TMDB_SSR_TTL.detail) : null,
+    id
+      ? tmdbServerGet<{ id: number; keywords: Array<{ id: number; name: string }> }>(
+          `/movie/${id}/keywords`,
+          {},
+          TMDB_SSR_TTL.detail
+        )
+      : null,
+    id ? tmdbServerGet<Credits>(`/movie/${id}/credits`, { language: "en-US" }, TMDB_SSR_TTL.detail) : null,
+  ]);
+
+  const canonicalTitle = movie?.title || rawTitle;
+  const canonicalUrl = id
+    ? `${origin}/movie/${id}/${encodeURIComponent(canonicalTitle)}`
+    : `${origin}/`;
+
+  return {
+    canonicalUrl,
+    movie: movie ?? undefined,
+    keywords: keywords ?? undefined,
+    credits: credits ?? undefined,
+  };
 }
 
-export default function MovieDetail() {
+export function meta({ loaderData, params }: Route.MetaArgs) {
+  const fallbackTitle = params.movie_title
+    ? decodeURIComponent(params.movie_title)
+    : "Movie Detail";
+  const movie = loaderData?.movie;
+  const title = movie?.title || fallbackTitle;
+  const year = formatYear(movie?.release_date);
+  const fullTitle = year !== "—" ? `${title} (${year}) | XRINEMA` : `${title} | XRINEMA`;
+  const imageUrl =
+    resolveTmdbImageUrl(movie?.backdrop_path, "backdrop") ||
+    resolveTmdbImageUrl(movie?.poster_path, "poster");
+  const canonicalUrl = loaderData?.canonicalUrl;
+
+  return buildSeoMeta({
+    title: fullTitle,
+    description:
+      movie?.overview ||
+      movie?.tagline ||
+      `Explore ${title} synopsis, cast, runtime, streaming providers, and related films on XRINEMA.`,
+    canonicalUrl,
+    imageUrl,
+    imageAlt: `${title} backdrop`,
+    type: "video.movie",
+    jsonLd:
+      movie && canonicalUrl
+        ? buildMovieJsonLd(movie, loaderData?.credits, canonicalUrl)
+        : null,
+  });
+}
+
+export default function MovieDetail({
+  loaderData,
+}: Partial<Route.ComponentProps> = {}) {
   const { movie_id } = useParams();
   const id = movie_id ?? "";
+  const numericId = Number(id);
+  const initialMovie =
+    loaderData?.movie && loaderData.movie.id === numericId
+      ? loaderData.movie
+      : undefined;
+  const initialKeywords =
+    loaderData?.keywords && loaderData.keywords.id === numericId
+      ? loaderData.keywords
+      : undefined;
+  const initialCredits =
+    loaderData?.credits && loaderData.credits.id === numericId
+      ? loaderData.credits
+      : undefined;
   const [simMode, setSimMode] = React.useState<"recommendations" | "similar">(
     "recommendations"
   );
@@ -66,6 +137,7 @@ export default function MovieDetail() {
   const [trailerOpen, setTrailerOpen] = React.useState(false);
 
   const { reducedMotion, refreshScrollTrigger } = useMotion();
+  const { notifyHeroReady } = usePageTransition();
 
   const {
     data: movie,
@@ -73,13 +145,13 @@ export default function MovieDetail() {
     isFetching: isFetchingMovie,
     error,
     refetch: refetchMovie,
-  } = useMoviesDetail({ id });
+  } = useMoviesDetail({ id, initialData: initialMovie });
   const {
     data: keywords,
     isLoading: isLoadingKeywords,
     isFetching: isFetchingKeywords,
     refetch: refetchKeywords,
-  } = useMovieKeywords({ id });
+  } = useMovieKeywords({ id, initialData: initialKeywords });
   const { refetch: refetchTrailer } = useMovieTrailer({ id });
   const {
     data: credits,
@@ -87,7 +159,7 @@ export default function MovieDetail() {
     isError: isCreditsError,
     isFetching: isFetchingCredits,
     refetch: refetchCredits,
-  } = useMovieCredits({ id });
+  } = useMovieCredits({ id, initialData: initialCredits });
   const collectionQuery = useCollection(movie?.belongs_to_collection?.id);
   const recQuery = useMediaRecommendations("movie", id, page);
   const simQuery = useMoviesSimilar({ id, page });
@@ -143,6 +215,12 @@ export default function MovieDetail() {
   ]);
 
   const isHeroReady = Boolean(!isLoading && !isLoadingKeywords && movie && keywords);
+
+  React.useEffect(() => {
+    if (isHeroReady) {
+      notifyHeroReady();
+    }
+  }, [isHeroReady, notifyHeroReady, movie?.id]);
 
   useParallax(heroBgRef, {
     yPercent: 14,
@@ -328,7 +406,10 @@ export default function MovieDetail() {
   return (
     <div ref={pageScopeRef} className="min-h-dvh pb-24 xrinema-fade-in">
       {/* 1. FULL-BLEED BACKDROP HERO (NO surrounding card, overlapping bottom poster) */}
-      <section className="relative bg-[#0A0A0A] text-[#EDEBE6] pt-24 pb-12 sm:pb-16 min-h-[76svh] flex flex-col justify-between overflow-visible">
+      <section
+        data-hero-backdrop
+        className="relative bg-[#0A0A0A] text-[#EDEBE6] pt-24 pb-12 sm:pb-16 min-h-[76svh] flex flex-col justify-between overflow-visible"
+      >
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <div ref={heroBgRef} className="h-full w-full will-change-transform">
             <TmdbImage
@@ -347,11 +428,11 @@ export default function MovieDetail() {
         <div className="editorial-container relative z-10 pt-2">
           <TransitionLink
             to="/"
-            transitionLabel="Xrinema Index"
+            transitionLabel="Xrinema Home"
             className="inline-flex min-h-11 items-center gap-2 font-mono-meta text-xs text-[#EDEBE6]/80 hover:text-[#EDEBE6] transition-colors"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to index</span>
+            <span>Back to home</span>
           </TransitionLink>
         </div>
 
@@ -482,7 +563,7 @@ export default function MovieDetail() {
             ) : (
               <EmptyState
                 title="No synopsis filed"
-                message="Plot overview copy has not been indexed yet."
+                message="Plot overview copy has not been showed yet."
               />
             )}
           </div>
@@ -582,7 +663,7 @@ export default function MovieDetail() {
             <TransitionLink
               to="cast"
               transitionLabel={`${movie.title} Cast`}
-              data-cursor="INDEX"
+              data-cursor="HOME"
               className="group inline-flex min-h-11 items-center gap-2 border-b border-border pb-1 font-mono-meta text-xs hover:border-foreground transition-colors"
             >
               <span>Full cast &amp; crew</span>
@@ -669,19 +750,18 @@ export default function MovieDetail() {
                       key={part.id}
                       to={`/movie/${part.id}/${encodeURIComponent(part.title)}`}
                       transitionLabel={part.title}
+                      transitionBackdrop={part.backdrop_path}
                       data-cursor={isCurrent ? "NOW" : "OPEN"}
-                      className={`group block space-y-2 ${
-                        isCurrent ? "opacity-100" : "opacity-85 hover:opacity-100"
-                      }`}
+                      className={`group block space-y-2 ${isCurrent ? "opacity-100" : "opacity-85 hover:opacity-100"
+                        }`}
                     >
                       <TmdbImage
                         path={part.poster_path}
                         size="card"
                         aspectRatio="2 / 3"
                         alt={part.title}
-                        className={`w-full rounded-xs ${
-                          isCurrent ? "ring-1 ring-[var(--c-accent)]" : ""
-                        }`}
+                        className={`w-full rounded-xs ${isCurrent ? "ring-1 ring-[var(--c-accent)]" : ""
+                          }`}
                         imgClassName="group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="flex items-center justify-between font-mono-meta text-[10px] text-muted-foreground">
@@ -769,11 +849,10 @@ export default function MovieDetail() {
                       setPage(1);
                       setAllRelatedMovies([]);
                     }}
-                    className={`min-h-9 px-3 rounded-xs font-mono-meta text-[11px] transition-colors ${
-                      simMode === opt.key
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    className={`min-h-9 px-3 rounded-xs font-mono-meta text-[11px] transition-colors ${simMode === opt.key
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:text-foreground"
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -825,12 +904,12 @@ export default function MovieDetail() {
                       key={item.id}
                       to={`/movie/${item.id}/${encodeURIComponent(item.title)}`}
                       transitionLabel={item.title}
+                      transitionBackdrop={item.backdrop_path}
                       data-cursor="OPEN"
-                      className={`group block space-y-2.5 ${
-                        isFeatured
-                          ? "col-span-2 md:col-span-6 md:row-span-2"
-                          : "col-span-1 md:col-span-3"
-                      }`}
+                      className={`group block space-y-2.5 ${isFeatured
+                        ? "col-span-2 md:col-span-6 md:row-span-2"
+                        : "col-span-1 md:col-span-3"
+                        }`}
                     >
                       <TmdbImage
                         path={item.poster_path}
@@ -845,11 +924,10 @@ export default function MovieDetail() {
                         <span>{formatRating(item.vote_average)}</span>
                       </div>
                       <h3
-                        className={`font-display leading-[0.9] group-hover:text-[var(--c-accent-text)] transition-colors ${
-                          isFeatured
-                            ? "text-3xl sm:text-4xl"
-                            : "text-xl sm:text-2xl"
-                        }`}
+                        className={`font-display leading-[0.9] group-hover:text-[var(--c-accent-text)] transition-colors ${isFeatured
+                          ? "text-3xl sm:text-4xl"
+                          : "text-xl sm:text-2xl"
+                          }`}
                       >
                         {item.title}
                       </h3>
